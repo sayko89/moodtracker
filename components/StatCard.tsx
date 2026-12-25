@@ -12,7 +12,9 @@ export default function StatCard({ label, value, icon, color = '#7C6FF7' }: Stat
   return (
     <View style={[styles.card, { borderTopColor: color }]}>
       <Text style={styles.icon}>{icon}</Text>
-      <Text style={[styles.value, { color }]}>{value}</Text>
+      <Text style={[styles.value, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -38,7 +40,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   value: {
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: '700',
     fontFamily: 'Inter_700Bold',
   },

@@ -1,11 +1,6 @@
 import { getMoodById, Mood } from '@/data/moods';
-
-interface HistoryEntry {
-  id: string;
-  moodId: string;
-  timestamp: string;
-  pointsGained: number;
-}
+import type { HistoryEntry, MoodCounts } from '@/types';
+import { addDays, getTodayString } from '@/utils/dateHelpers';
 
 interface Analytics {
   totalCheckIns: number;
@@ -18,8 +13,13 @@ interface Analytics {
   weekEntryCount: number;
 }
 
-export const computeAnalytics = (history: HistoryEntry[], moodCounts: Record<string, number>): Analytics => {
-  const totalCheckIns = history.length;
+export const computeAnalytics = (
+  history: HistoryEntry[],
+  moodCounts: MoodCounts,
+  now: Date = new Date()
+): Analytics => {
+  // History is capped, moodCounts is not: totals must come from the counts.
+  const totalCheckIns = Object.values(moodCounts).reduce((sum, count) => sum + count, 0);
 
   let mostFrequentMoodId: string | null = null;
   let maxCount = 0;
@@ -36,7 +36,7 @@ export const computeAnalytics = (history: HistoryEntry[], moodCounts: Record<str
   const focusPercentage =
     totalCheckIns > 0 ? Math.round((focusedCount / totalCheckIns) * 100) : 0;
 
-  const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const oneWeekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
   const weekEntries = history.filter((e) => new Date(e.timestamp).getTime() > oneWeekAgo);
   const weekCounts: Record<string, number> = {};
   for (const e of weekEntries) {
@@ -62,6 +62,32 @@ export const computeAnalytics = (history: HistoryEntry[], moodCounts: Record<str
     weekMood,
     weekEntryCount: weekEntries.length,
   };
+};
+
+export interface DayMood {
+  date: string;
+  weekday: string;
+  mood: Mood | null;
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Oldest day first, today last. A day with several check-ins shows the latest one. */
+export const getLastSevenDays = (history: HistoryEntry[], now: Date = new Date()): DayMood[] => {
+  const latestByDay = new Map<string, string>();
+  for (const entry of history) {
+    const day = getTodayString(new Date(entry.timestamp));
+    if (!latestByDay.has(day)) latestByDay.set(day, entry.moodId);
+  }
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(now, i - 6);
+    const key = getTodayString(date);
+    return {
+      date: key,
+      weekday: WEEKDAYS[date.getDay()],
+      mood: getMoodById(latestByDay.get(key) ?? null),
+    };
+  });
 };
 
 export const getStreakMessage = (streak: number): string => {

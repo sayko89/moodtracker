@@ -1,31 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-import {
-  DAILY_BONUS_POINTS,
-  POINTS_PER_MOOD,
-  checkNewAchievements,
-  getLevelForPoints,
-} from '@/utils/gamification';
+import type { HistoryEntry, MoodCounts } from '@/types';
+import { applyCheckIn, createEmptyProgress, getActiveStreak, Progress } from '@/utils/checkIn';
+import { getTodayString } from '@/utils/dateHelpers';
+import { getLevelForPoints } from '@/utils/gamification';
 import { clearAll, loadData, saveData } from '@/utils/storage';
-import { getTodayString, getYesterdayString } from '@/utils/dateHelpers';
-
-interface MoodCounts {
-  tired: number;
-  relaxed: number;
-  focused: number;
-  stressed: number;
-  happy: number;
-  [key: string]: number;
-}
-
-interface HistoryEntry {
-  id: string;
-  moodId: string;
-  timestamp: string;
-  pointsGained: number;
-}
 
 interface AppContextValue {
+  /** Today's mood; null until the first check-in of the day. */
   selectedMoodId: string | null;
   totalPoints: number;
   level: number;
@@ -36,190 +19,124 @@ interface AppContextValue {
   isLoaded: boolean;
   checkedInToday: boolean;
   newlyUnlockedAchievements: string[];
-  selectMood: (moodId: string) => Promise<{ pointsGained: number; getsBonus: boolean; newlyUnlocked: string[] }>;
+  selectMood: (moodId: string) => Promise<void>;
   dismissAchievements: () => void;
   resetProgress: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const DEFAULT_MOOD_COUNTS: MoodCounts = {
-  tired: 0,
-  relaxed: 0,
-  focused: 0,
-  stressed: 0,
-  happy: 0,
-};
-
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [selectedMoodId, setSelectedMoodId] = useState<string | null>(null);
-  const [totalPoints, setTotalPoints] = useState<number>(0);
-  const [level, setLevel] = useState<number>(1);
-  const [streak, setStreak] = useState<number>(0);
-  const [achievements, setAchievements] = useState<string[]>([]);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [moodCounts, setMoodCounts] = useState<MoodCounts>({ ...DEFAULT_MOOD_COUNTS });
-  const [lastUsageDate, setLastUsageDate] = useState<string | null>(null);
-  const [dailyBonusDate, setDailyBonusDate] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState<boolean>(false);
-  const [newlyUnlockedAchievements, setNewlyUnlockedAchievements] = useState<string[]>([]);
-
-  const stateRef = useRef({
+const loadProgress = async (): Promise<Progress> => {
+  const empty = createEmptyProgress();
+  const [
     selectedMoodId,
     totalPoints,
-    level,
     streak,
     achievements,
     history,
     moodCounts,
     lastUsageDate,
     dailyBonusDate,
-  });
-
-  useEffect(() => {
-    stateRef.current = {
-      selectedMoodId,
-      totalPoints,
-      level,
-      streak,
-      achievements,
-      history,
-      moodCounts,
-      lastUsageDate,
-      dailyBonusDate,
-    };
-  });
-
-  useEffect(() => {
-    const load = async () => {
-      const [smi, tp, st, ach, hist, mc, lud, dbd] = await Promise.all([
-        loadData('SELECTED_MOOD', null),
-        loadData('TOTAL_POINTS', 0),
-        loadData('STREAK', 0),
-        loadData('ACHIEVEMENTS', []),
-        loadData('HISTORY', []),
-        loadData('MOOD_COUNTS', { ...DEFAULT_MOOD_COUNTS }),
-        loadData('LAST_USAGE_DATE', null),
-        loadData('DAILY_BONUS_DATE', null),
-      ]);
-      const lvlObj = getLevelForPoints(tp as number);
-      setSelectedMoodId(smi as string | null);
-      setTotalPoints(tp as number);
-      setLevel(lvlObj.level);
-      setStreak(st as number);
-      setAchievements(ach as string[]);
-      setHistory(hist as HistoryEntry[]);
-      setMoodCounts(mc as MoodCounts);
-      setLastUsageDate(lud as string | null);
-      setDailyBonusDate(dbd as string | null);
-      setIsLoaded(true);
-    };
-    load();
-  }, []);
-
-  const checkedInToday = lastUsageDate === getTodayString();
-
-  const selectMood = useCallback(async (moodId: string) => {
-    const today = getTodayString();
-    const yesterday = getYesterdayString();
-    const cur = stateRef.current;
-
-    let newStreak = cur.streak;
-    if (cur.lastUsageDate !== today) {
-      if (cur.lastUsageDate === yesterday) {
-        newStreak = cur.streak + 1;
-      } else if (cur.lastUsageDate === null) {
-        newStreak = 1;
-      } else {
-        newStreak = 1;
-      }
-    }
-
-    let pointsGained = POINTS_PER_MOOD;
-    let getsBonus = false;
-    if (cur.dailyBonusDate !== today) {
-      pointsGained += DAILY_BONUS_POINTS;
-      getsBonus = true;
-    }
-
-    const newTotal = cur.totalPoints + pointsGained;
-    const newLevel = getLevelForPoints(newTotal).level;
-
-    const newCounts: MoodCounts = {
-      ...cur.moodCounts,
-      [moodId]: (cur.moodCounts[moodId] || 0) + 1,
-    };
-
-    const entry: HistoryEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
-      moodId,
-      timestamp: new Date().toISOString(),
-      pointsGained,
-    };
-    const newHistory = [entry, ...cur.history].slice(0, 100);
-
-    const updatedState = {
-      achievements: cur.achievements,
-      moodCounts: newCounts,
-      streak: newStreak,
-      totalPoints: newTotal,
-      history: newHistory,
-    };
-    const newlyUnlocked = checkNewAchievements(updatedState, moodId);
-    const newAchievements = [...new Set([...cur.achievements, ...newlyUnlocked])];
-
-    setSelectedMoodId(moodId);
-    setTotalPoints(newTotal);
-    setLevel(newLevel);
-    setStreak(newStreak);
-    setAchievements(newAchievements);
-    setHistory(newHistory);
-    setMoodCounts(newCounts);
-    setLastUsageDate(today);
-    if (getsBonus) setDailyBonusDate(today);
-    if (newlyUnlocked.length > 0) setNewlyUnlockedAchievements(newlyUnlocked);
-
-    await Promise.all([
-      saveData('SELECTED_MOOD', moodId),
-      saveData('TOTAL_POINTS', newTotal),
-      saveData('LEVEL', newLevel),
-      saveData('STREAK', newStreak),
-      saveData('ACHIEVEMENTS', newAchievements),
-      saveData('HISTORY', newHistory),
-      saveData('MOOD_COUNTS', newCounts),
-      saveData('LAST_USAGE_DATE', today),
-      ...(getsBonus ? [saveData('DAILY_BONUS_DATE', today)] : []),
-    ]);
-
-    return { pointsGained, getsBonus, newlyUnlocked };
-  }, []);
-
-  const dismissAchievements = useCallback(() => {
-    setNewlyUnlockedAchievements([]);
-  }, []);
-
-  const resetProgress = useCallback(async () => {
-    await clearAll();
-    setSelectedMoodId(null);
-    setTotalPoints(0);
-    setLevel(1);
-    setStreak(0);
-    setAchievements([]);
-    setHistory([]);
-    setMoodCounts({ ...DEFAULT_MOOD_COUNTS });
-    setLastUsageDate(null);
-    setDailyBonusDate(null);
-    setNewlyUnlockedAchievements([]);
-  }, []);
-
-  const value: AppContextValue = {
+  ] = await Promise.all([
+    loadData('SELECTED_MOOD', empty.selectedMoodId),
+    loadData('TOTAL_POINTS', empty.totalPoints),
+    loadData('STREAK', empty.streak),
+    loadData('ACHIEVEMENTS', empty.achievements),
+    loadData('HISTORY', empty.history),
+    loadData('MOOD_COUNTS', empty.moodCounts),
+    loadData('LAST_USAGE_DATE', empty.lastUsageDate),
+    loadData('DAILY_BONUS_DATE', empty.dailyBonusDate),
+  ]);
+  return {
     selectedMoodId,
     totalPoints,
-    level,
     streak,
     achievements,
     history,
     moodCounts,
+    lastUsageDate,
+    dailyBonusDate,
+  };
+};
+
+const saveProgress = async (progress: Progress): Promise<void> => {
+  await Promise.all([
+    saveData('SELECTED_MOOD', progress.selectedMoodId),
+    saveData('TOTAL_POINTS', progress.totalPoints),
+    saveData('STREAK', progress.streak),
+    saveData('ACHIEVEMENTS', progress.achievements),
+    saveData('HISTORY', progress.history),
+    saveData('MOOD_COUNTS', progress.moodCounts),
+    saveData('LAST_USAGE_DATE', progress.lastUsageDate),
+    saveData('DAILY_BONUS_DATE', progress.dailyBonusDate),
+  ]);
+};
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [progress, setProgress] = useState<Progress>(createEmptyProgress);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [newlyUnlockedAchievements, setNewlyUnlockedAchievements] = useState<string[]>([]);
+  const [today, setToday] = useState(() => getTodayString());
+
+  // Updated synchronously, so two quick taps can't both start from the same state.
+  const progressRef = useRef(progress);
+
+  const commit = useCallback((next: Progress) => {
+    progressRef.current = next;
+    setProgress(next);
+  }, []);
+
+  useEffect(() => {
+    loadProgress().then((loaded) => {
+      commit(loaded);
+      setIsLoaded(true);
+    });
+  }, [commit]);
+
+  // Roll over to the new day while the app stays open or comes back from the background.
+  useEffect(() => {
+    const refresh = () => setToday(getTodayString());
+    const timer = setInterval(refresh, 60_000);
+    const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'active') refresh();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, []);
+
+  const selectMood = useCallback(
+    async (moodId: string) => {
+      const { progress: next, newlyUnlocked } = applyCheckIn(progressRef.current, moodId);
+      commit(next);
+      setToday(getTodayString());
+      if (newlyUnlocked.length > 0) {
+        setNewlyUnlockedAchievements((pending) => [...pending, ...newlyUnlocked]);
+      }
+      await saveProgress(next);
+    },
+    [commit]
+  );
+
+  const dismissAchievements = useCallback(() => setNewlyUnlockedAchievements([]), []);
+
+  const resetProgress = useCallback(async () => {
+    commit(createEmptyProgress());
+    setNewlyUnlockedAchievements([]);
+    await clearAll();
+  }, [commit]);
+
+  const checkedInToday = progress.lastUsageDate === today;
+
+  const value: AppContextValue = {
+    selectedMoodId: checkedInToday ? progress.selectedMoodId : null,
+    totalPoints: progress.totalPoints,
+    level: getLevelForPoints(progress.totalPoints).level,
+    streak: getActiveStreak(progress.streak, progress.lastUsageDate),
+    achievements: progress.achievements,
+    history: progress.history,
+    moodCounts: progress.moodCounts,
     isLoaded,
     checkedInToday,
     newlyUnlockedAchievements,

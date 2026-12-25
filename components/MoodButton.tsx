@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Mood } from '@/data/moods';
 
@@ -11,6 +11,17 @@ interface MoodButtonProps {
 export default function MoodButton({ mood, isSelected, onPress }: MoodButtonProps) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
+  const restingScale = isSelected ? 1.04 : 1;
+
+  useEffect(() => {
+    Animated.spring(scaleAnim, {
+      toValue: restingScale,
+      useNativeDriver: true,
+      speed: 30,
+      bounciness: 6,
+    }).start();
+  }, [restingScale, scaleAnim]);
+
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
       toValue: 0.93,
@@ -22,7 +33,7 @@ export default function MoodButton({ mood, isSelected, onPress }: MoodButtonProp
 
   const handlePressOut = () => {
     Animated.spring(scaleAnim, {
-      toValue: isSelected ? 1.04 : 1,
+      toValue: restingScale,
       useNativeDriver: true,
       speed: 30,
       bounciness: 6,
@@ -32,6 +43,9 @@ export default function MoodButton({ mood, isSelected, onPress }: MoodButtonProp
   return (
     <Animated.View style={[styles.wrapper, { transform: [{ scale: scaleAnim }] }]}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${mood.label}, ${mood.devLabel}`}
+        accessibilityState={{ selected: isSelected }}
         onPress={() => onPress(mood.id)}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}

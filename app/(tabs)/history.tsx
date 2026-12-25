@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   FlatList,
-  Platform,
   StyleSheet,
   Text,
   View,
@@ -9,16 +8,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import HistoryItem from '@/components/HistoryItem';
+import WeekStrip from '@/components/WeekStrip';
 import { useApp } from '@/context/AppContext';
+import type { HistoryEntry } from '@/types';
 import { MOODS } from '@/data/moods';
 import { computeAnalytics } from '@/utils/analytics';
-
-interface HistoryEntry {
-  id: string;
-  moodId: string;
-  timestamp: string;
-  pointsGained: number;
-}
 
 export default function HistoryScreen() {
   const { history, moodCounts, isLoaded } = useApp();
@@ -33,8 +27,9 @@ export default function HistoryScreen() {
     );
   }
 
-  const ListHeader = () => (
+  const listHeader = (
     <View>
+      <WeekStrip history={history} />
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>Mood Summary</Text>
         <View style={styles.summaryGrid}>
@@ -75,12 +70,12 @@ export default function HistoryScreen() {
 
       <View style={styles.listHeading}>
         <Text style={styles.listHeadingTitle}>All Entries</Text>
-        <Text style={styles.listHeadingCount}>{history.length} total</Text>
+        <Text style={styles.listHeadingCount}>{analytics.totalCheckIns} total</Text>
       </View>
     </View>
   );
 
-  const EmptyState = () => (
+  const emptyState = (
     <View style={styles.emptyContainer}>
       <Text style={styles.emptyIcon}>📋</Text>
       <Text style={styles.emptyTitle}>No history yet</Text>
@@ -96,20 +91,16 @@ export default function HistoryScreen() {
         data={history}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <HistoryItem entry={item} />}
-        ListHeaderComponent={ListHeader}
-        ListEmptyComponent={EmptyState}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyState}
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingTop: Platform.OS === 'web' ? insets.top + 67 : 16,
-            paddingBottom:
-              Platform.OS === 'web'
-                ? insets.bottom + 34 + 84
-                : insets.bottom + 100,
+            paddingTop: 16,
+            paddingBottom: insets.bottom + 100,
           },
         ]}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={history.length > 0}
       />
     </View>
   );
@@ -154,14 +145,13 @@ const styles = StyleSheet.create({
   },
   summaryGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
   },
   summaryItem: {
     borderRadius: 12,
-    padding: 10,
+    paddingVertical: 10,
     alignItems: 'center',
-    minWidth: 56,
+    flex: 1,
   },
   summaryEmoji: {
     fontSize: 20,

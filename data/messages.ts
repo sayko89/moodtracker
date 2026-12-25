@@ -1,3 +1,5 @@
+import { getDayOfYear } from '@/utils/dateHelpers';
+
 const DAILY_MESSAGES: string[] = [
   'Consistency beats intensity.',
   'One good session is better than endless planning.',
@@ -16,11 +18,7 @@ const DAILY_MESSAGES: string[] = [
   'Your streak is proof that habits work.',
 ];
 
-export const getDailyMessage = (): string => {
-  const dayOfYear = Math.floor(
-    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
-  );
-  return DAILY_MESSAGES[dayOfYear % DAILY_MESSAGES.length];
-};
+export const getDailyMessage = (now: Date = new Date()): string =>
+  DAILY_MESSAGES[getDayOfYear(now) % DAILY_MESSAGES.length];
 
 export default DAILY_MESSAGES;

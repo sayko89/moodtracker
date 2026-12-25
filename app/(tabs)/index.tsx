@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,8 +18,9 @@ import StatCard from '@/components/StatCard';
 import SuggestionCard from '@/components/SuggestionCard';
 import { useApp } from '@/context/AppContext';
 import { getMoodById, MOODS } from '@/data/moods';
-import { ACHIEVEMENT_DEFS, getLevelForPoints } from '@/utils/gamification';
+import { ACHIEVEMENT_DEFS, getLevelForPoints, getLevelProgress } from '@/utils/gamification';
 import { getStreakMessage } from '@/utils/analytics';
+import { confirmDestructive } from '@/utils/confirm';
 
 export default function HomeScreen() {
   const {
@@ -45,18 +44,12 @@ export default function HomeScreen() {
   const bgColor = selectedMood ? selectedMood.bgGradient : '#F7F5FF';
   const accentColor = selectedMood ? selectedMood.accentColor : '#7C6FF7';
 
-  const handleSelectMood = async (moodId: string) => {
-    await selectMood(moodId);
-  };
-
   const handleReset = () => {
-    Alert.alert(
+    confirmDestructive(
       'Reset Progress',
       'This will permanently clear your streak, points, achievements, and mood history. Are you sure?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reset Everything', style: 'destructive', onPress: resetProgress },
-      ]
+      'Reset Everything',
+      resetProgress
     );
   };
 
@@ -70,10 +63,7 @@ export default function HomeScreen() {
 
   const recentHistory = history.slice(0, 3);
   const streakMessage = getStreakMessage(streak);
-  const levelProgress =
-    levelInfo.maxPoints === Infinity
-      ? 1
-      : (totalPoints - levelInfo.minPoints) / (levelInfo.maxPoints - levelInfo.minPoints + 1);
+  const levelProgress = getLevelProgress(totalPoints);
 
   return (
     <View style={[styles.root, { backgroundColor: bgColor }]}>
@@ -82,11 +72,8 @@ export default function HomeScreen() {
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: Platform.OS === 'web' ? insets.top + 67 : 16,
-            paddingBottom:
-              Platform.OS === 'web'
-                ? insets.bottom + 34 + 84
-                : insets.bottom + 100,
+            paddingTop: 16,
+            paddingBottom: insets.bottom + 100,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -119,7 +106,7 @@ export default function HomeScreen() {
 
         {selectedMoodId && (
           <View style={styles.suggestionWrap}>
-            <SuggestionCard moodId={selectedMoodId} />
+            <SuggestionCard key={selectedMoodId} moodId={selectedMoodId} />
           </View>
         )}
 
@@ -131,7 +118,7 @@ export default function HomeScreen() {
                 key={mood.id}
                 mood={mood}
                 isSelected={selectedMoodId === mood.id}
-                onPress={handleSelectMood}
+                onPress={selectMood}
               />
             ))}
           </View>
@@ -143,7 +130,7 @@ export default function HomeScreen() {
             <StatCard label="Points" value={totalPoints} icon="⚡" color={accentColor} />
             <StatCard
               label="Level"
-              value={levelInfo.label.split(' ').pop() ?? ''}
+              value={levelInfo.label.replace(' Dev', '')}
               icon="🏅"
               color="#F9A03F"
             />
@@ -162,7 +149,7 @@ export default function HomeScreen() {
               style={[
                 styles.progressFill,
                 {
-                  width: `${Math.round(Math.min(levelProgress, 1) * 100)}%`,
+                  width: `${Math.round(levelProgress * 100)}%`,
                   backgroundColor: accentColor,
                 },
               ]}
@@ -213,7 +200,7 @@ export default function HomeScreen() {
                     <Text style={styles.recentDevLabel}>{mood.devLabel}</Text>
                   </View>
                   <Text style={[styles.recentPoints, { color: accentColor }]}>
-                    +{entry.pointsGained ?? 10} pts
+                    +{entry.pointsGained} pts
                   </Text>
                 </View>
               );

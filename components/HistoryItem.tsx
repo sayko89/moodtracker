@@ -1,14 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getMoodById } from '@/data/moods';
+import type { HistoryEntry } from '@/types';
 import { formatTimestamp } from '@/utils/dateHelpers';
-
-interface HistoryEntry {
-  id: string;
-  moodId: string;
-  timestamp: string;
-  pointsGained: number;
-}
 
 interface HistoryItemProps {
   entry: HistoryEntry;
@@ -28,7 +22,7 @@ export default function HistoryItem({ entry }: HistoryItemProps) {
         <Text style={styles.time}>{formatTimestamp(entry.timestamp)}</Text>
       </View>
       <View style={styles.pointsTag}>
-        <Text style={styles.pointsText}>+{entry.pointsGained || 10}</Text>
+        <Text style={styles.pointsText}>+{entry.pointsGained}</Text>
       </View>
     </View>
   );

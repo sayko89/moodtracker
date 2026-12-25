@@ -6,7 +6,6 @@ import { Platform, StyleSheet, View } from "react-native";
 
 export default function TabLayout() {
   const isIOS = Platform.OS === "ios";
-  const isWeb = Platform.OS === "web";
 
   return (
     <Tabs
@@ -22,7 +21,7 @@ export default function TabLayout() {
           borderTopWidth: 1,
           borderTopColor: "#EDE9FF",
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          ...(Platform.OS === "web" ? { height: 64 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (

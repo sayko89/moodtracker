@@ -1,3 +1,5 @@
+import type { HistoryEntry } from '@/types';
+
 export const POINTS_PER_MOOD = 10;
 export const DAILY_BONUS_POINTS = 20;
 
@@ -75,10 +77,10 @@ interface CheckState {
   moodCounts: Record<string, number>;
   streak: number;
   totalPoints: number;
-  history: { id: string; moodId: string; timestamp: string; pointsGained: number }[];
+  history: HistoryEntry[];
 }
 
-export const checkNewAchievements = (state: CheckState, _moodId: string): string[] => {
+export const checkNewAchievements = (state: CheckState): string[] => {
   const { achievements, moodCounts, streak, totalPoints, history } = state;
   const newlyUnlocked: string[] = [];
 

@@ -1,178 +1,142 @@
+<div align="center">
+
 # DevMood
 
-A developer mood tracker with gamification, analytics, and daily motivational messages. Built with React Native and Expo.
+**Bugün hangi moddasın: Low Battery Mode mu, In the Zone mu?**
 
----
+DevMood, yazılımcılar için günlük ruh hâli takip uygulamasıdır. Her gün bir ruh hâli seçersin; uygulama puan, seri ve rozet verir, zamanla hangi modda daha çok kaldığını gösterir.
 
-## Features
+[![Demo videosu](https://img.shields.io/badge/demo-YouTube-c4302b?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/D7HrC-SO0Ak)
 
-- **Mood Check-in** — Track your daily developer mood across 5 states: Tired, Relaxed, Focused, Stressed, Happy
-- **Gamification** — Earn points, build streaks, level up from Beginner Dev to Senior Dev
-- **Achievements** — Unlock badges as you hit milestones (First Step, Focus Master, 100 Club, etc.)
-- **Analytics** — Insights on your most frequent mood, focus rate, and weekly patterns
-- **Mood History** — Full log of every check-in with timestamps and points earned
-- **Smart Suggestions** — Context-aware productivity tips based on your current mood
-- **Daily Motivation** — A fresh developer quote every day
-- **Persistent Storage** — All data saved locally via AsyncStorage, no backend required
+[![CI](https://github.com/sayko89/moodtracker/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/moodtracker/actions/workflows/ci.yml)
+[![Testler](https://img.shields.io/badge/testler-14%20ge%C3%A7iyor-1d7a4f)](tests/)
+[![Expo](https://img.shields.io/badge/Expo-SDK%2054-0b1b24)](https://expo.dev)
+[![React Native](https://img.shields.io/badge/React%20Native-0.81-1764d8)](https://reactnative.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-1764d8)](tsconfig.json)
 
----
+[Kurulum](#kurulum) · [Nasıl çalışır?](#nasıl-çalışır) · [APK oluşturma](#apk-oluşturma) · [Testler](#testler) · [Sınırlar](#sınırlar)
 
-## Tech Stack
+</div>
 
-| Layer | Technology |
+![DevMood ekranları: günün ruh hâli ve öneri, açılan rozet penceresi, son 7 günü gösteren geçmiş ekranı](docs/images/ekranlar.png)
+
+<div align="center"><sub>Ekran görüntüleri web sürümünden, örnek veriyle alındı. Uygulamanın arayüzü İngilizce.</sub></div>
+
+## Ne yapıyor?
+
+- **Günlük kayıt:** Beş ruh hâlinden birini seçersin. Ekranın rengi ve öneriler seçimine göre değişir.
+- **Öneriler:** Her ruh hâli için üç kısa öneri var, karta dokununca sıradakine geçer.
+- **Puan, seviye ve seri:** Beginner Dev'den Senior Dev'e dört seviye, art arda günler için seri, beş rozet.
+- **Analiz:** En sık ruh hâli, odak oranı ve bu haftanın baskın ruh hâli.
+- **Geçmiş:** Son 7 günün özeti ve bütün kayıtların listesi.
+- **Günün sözü:** Her gün değişen kısa bir motivasyon cümlesi.
+
+Hesap açmak gerekmez, sunucu yoktur. Kayıtlar AsyncStorage ile yalnızca cihazda durur.
+
+## Kurulum
+
+Node.js 20.19+ gerekir. Telefonda denemek için [Expo Go](https://expo.dev/go) uygulamasını yükle.
+
+```bash
+git clone https://github.com/sayko89/moodtracker.git
+cd moodtracker
+npm ci
+npm start              # QR kodu Expo Go ile okut
+```
+
+| Komut | Ne yapar? |
 |---|---|
-| Framework | [Expo](https://expo.dev) ~54 |
-| Navigation | [Expo Router](https://expo.github.io/router) ~6 |
-| Language | TypeScript |
-| State | React Context + AsyncStorage |
-| UI | React Native + StyleSheet |
-| Icons | @expo/vector-icons (Feather) |
-| Fonts | Inter (Google Fonts via expo-google-fonts) |
-| Build | EAS Build |
+| `npm run web` | Tarayıcıda açar |
+| `npm run android` | Android için derler ve emülatörde ya da bağlı telefonda çalıştırır (Android Studio gerekir) |
+| `npm run ios` | iOS simülatöründe çalıştırır (macOS ve Xcode gerekir) |
+| `npm run typecheck` | TypeScript tip kontrolü |
+| `npm test` | Testleri çalıştırır |
+| `npm run build:web` | Web sürümünü `dist/` klasörüne derler |
 
----
+## Nasıl çalışır?
 
-## Project Structure
-
-```
-devmood/
-├── app/
-│   ├── _layout.tsx          # Root layout — providers, fonts, splash screen
-│   └── (tabs)/
-│       ├── _layout.tsx      # Tab bar configuration (Home + History)
-│       ├── index.tsx        # Home screen
-│       └── history.tsx      # History screen
-├── components/
-│   ├── MoodButton.tsx       # Animated mood selector button
-│   ├── MoodHeroCard.tsx     # Selected mood display card
-│   ├── StatCard.tsx         # Points / Level / Streak mini card
-│   ├── InsightCard.tsx      # Analytics insight grid
-│   ├── DailyMessageCard.tsx # Motivational quote card
-│   ├── SuggestionCard.tsx   # Mood-based productivity tip
-│   ├── HistoryItem.tsx      # Single history entry row
-│   ├── AchievementCard.tsx  # Achievement badge card
-│   ├── AchievementModal.tsx # Unlock celebration modal
-│   ├── ErrorBoundary.tsx    # App-level error boundary
-│   └── ErrorFallback.tsx    # Error UI fallback
-├── context/
-│   └── AppContext.tsx        # Global state (moods, points, streak, achievements)
-├── constants/
-│   └── colors.ts            # Design tokens (purple theme)
-├── data/
-│   ├── moods.ts             # Mood definitions (5 moods)
-│   └── messages.ts          # Daily motivational messages
-├── utils/
-│   ├── gamification.ts      # Points, levels, achievement logic
-│   ├── storage.ts           # AsyncStorage helpers
-│   ├── analytics.ts         # Mood analytics computation
-│   └── dateHelpers.ts       # Date formatting utilities
-├── hooks/
-│   └── useColors.ts         # Color scheme hook
-├── assets/
-│   └── images/
-│       ├── icon.png         # App icon
-│       └── splash.png       # Splash screen image
-├── app.json                 # Expo configuration
-├── eas.json                 # EAS Build configuration
-├── babel.config.js          # Babel configuration
-└── tsconfig.json            # TypeScript configuration
+```mermaid
+flowchart LR
+  B[Ruh hâli düğmesi] --> C[AppContext<br/>selectMood]
+  C --> K[checkIn.ts<br/>puan, seri, geçmiş]
+  K --> G[gamification.ts<br/>yeni rozet var mı?]
+  G --> C
+  C --> S[(AsyncStorage<br/>cihazda)]
+  C --> E[Ana ekran ve geçmiş]
+  E --> A[analytics.ts<br/>oranlar, son 7 gün]
 ```
 
----
+Bir kaydın sonucunu `utils/checkIn.ts` içindeki `applyCheckIn` hesaplar. Ekrana ya da depolamaya dokunmayan saf bir fonksiyon olduğu için telefon olmadan test edilebiliyor.
 
-## Getting Started
+### Puan ve seri
 
-### Prerequisites
+| Kural | Değer |
+|---|---|
+| Her kayıt | 10 puan |
+| Günün ilk kaydı | +20 bonus |
+| Seri | Dün de kayıt varsa bir artar, bir gün atlanırsa sıfırlanır |
 
-- [Node.js](https://nodejs.org) 18+
-- [npm](https://npmjs.com) or [yarn](https://yarnpkg.com)
-- [Expo CLI](https://docs.expo.dev/more/expo-cli/)
-- [Expo Go](https://expo.dev/go) app on your phone (for quick testing)
+| Seviye | Puan |
+|---|---|
+| Beginner Dev | 0–49 |
+| Junior Dev | 50–99 |
+| Mid-Level Dev | 100–199 |
+| Senior Dev | 200+ |
 
-### Install
+### Rozetler
+
+| Rozet | Koşul |
+|---|---|
+| First Step | İlk kayıt |
+| Consistent Developer | 3 günlük seri |
+| Focus Master | 5 kez Focused |
+| Mood Explorer | En az 4 farklı ruh hâli |
+| 100 Club | 100 puan |
+
+Yeni bir ruh hâli eklemek için `data/moods.ts`, rozet için `utils/gamification.ts`, günün sözleri için `data/messages.ts` dosyasını düzenlemek yeterli.
+
+## APK oluşturma
+
+Ücretsiz bir [Expo](https://expo.dev) hesabı gerekir; derleme Expo'nun sunucularında yapılır.
 
 ```bash
-cd devmood
-npm install
-```
-
-### Run the app
-
-```bash
-# Start Expo dev server (scan QR with Expo Go)
-npm start
-
-# Run on Android emulator
-npm run android
-
-# Run on iOS simulator (macOS only)
-npm run ios
-
-# Run in browser
-npm run web
-```
-
----
-
-## Building an APK (Android)
-
-### Prerequisites
-
-- [EAS CLI](https://docs.expo.dev/eas/cli/)
-- Expo account (free) — sign up at [expo.dev](https://expo.dev)
-
-### Steps
-
-```bash
-# 1. Install EAS CLI globally
 npm install -g eas-cli
-
-# 2. Log in to your Expo account
 eas login
-
-# 3. Configure the project (first time only)
-eas build:configure
-
-# 4. Build a preview APK (internal distribution)
 eas build --platform android --profile preview
-
-# 5. Download the APK from the link provided after the build completes
 ```
 
-> The `preview` profile in `eas.json` produces a `.apk` file ready to install on any Android device.  
-> The `production` profile produces an `.aab` (Android App Bundle) for Google Play submission.
+Derleme bitince `.apk` için indirme bağlantısı verir. `production` profili Google Play için `.aab` üretir. Kendi hesabında derlemek istersen `app.json` içindeki `projectId` ve paket adını (`com.safiye.devmood`) değiştir.
+
+## Testler
+
+```bash
+npm test
+```
+
+14 test puan, seri, rozet, analiz ve tarih hesaplarını kontrol eder. Her push'ta GitHub Actions tip kontrolünü, testleri ve web derlemesini çalıştırır. Ekranların kendisi için otomatik test yok.
+
+## Sınırlar
+
+- Aynı gün içinde kayıt sayısı sınırlı değil. Düğmeye art arda basarak puan toplanabilir.
+- Yedekleme ve cihazlar arası eşitleme yok; uygulama silinirse kayıtlar da gider.
+- Geçmiş listesi son 1000 kaydı tutar. Toplam sayılar ve oranlar bütün kayıtlardan hesaplanır.
+- Hatırlatma bildirimi ve karanlık tema yok.
+- Öneriler sabit metinlerdir, kişiye göre üretilmez. Uygulama bir sağlık aracı değildir.
+
+## Depo yapısı
+
+```
+app/          Ekranlar (Expo Router): ana ekran ve geçmiş
+components/   Ruh hâli düğmesi, kartlar, rozet penceresi, 7 günlük şerit
+context/      Uygulama durumu, yükleme ve kaydetme
+data/         Ruh hâlleri ve günün sözleri
+utils/        Kayıt, puan, analiz, tarih ve depolama yardımcıları
+tests/        Birim testleri
+docs/images/  Ekran görüntüleri
+```
 
 ---
 
-## Customisation
+*English summary: DevMood is a daily mood tracker for developers, built with Expo and React Native. Pick one of five moods a day, earn points, streaks and badges, and see which mood you spend most time in. All data stays on the device.*
 
-### Change the color theme
-
-Edit `constants/colors.ts` — the primary purple is `#7C6FF7`.
-
-### Add more moods
-
-Edit `data/moods.ts` — add a new object to the `MOODS` array following the same shape.
-
-### Add more achievements
-
-Edit `utils/gamification.ts` — add to `ACHIEVEMENT_DEFS` and add the unlock condition in `checkNewAchievements`.
-
-### Change daily quotes
-
-Edit `data/messages.ts` — add strings to the `DAILY_MESSAGES` array.
-
----
-
-## Bundle Identifier
-
-- **Android package**: `com.safiye.devmood`
-- **iOS bundle ID**: `com.safiye.devmood`
-
-To change these, update `app.json` under `ios.bundleIdentifier` and `android.package`.
-
----
-
-## Youtube Link
-
-https://youtube.com/shorts/D7HrC-SO0Ak?si=HbRTzd0o2Ao4SpCC
+<div align="center"><sub>Safiye Özkan · Samsun Üniversitesi, Yazılım Mühendisliği</sub></div>

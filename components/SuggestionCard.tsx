@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getMoodById } from '@/data/moods';
 
 interface SuggestionCardProps {
@@ -7,25 +7,45 @@ interface SuggestionCardProps {
 }
 
 export default function SuggestionCard({ moodId }: SuggestionCardProps) {
+  const [index, setIndex] = useState(0);
   const mood = getMoodById(moodId);
   if (!mood) return null;
 
-  const suggestion = mood.suggestions[0];
+  const suggestion = mood.suggestions[index % mood.suggestions.length];
 
   return (
-    <View style={[styles.card, { borderLeftColor: mood.darkColor }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Shows another suggestion"
+      onPress={() => setIndex((i) => i + 1)}
+      style={({ pressed }) => [
+        styles.card,
+        { borderLeftColor: mood.darkColor },
+        pressed && styles.pressed,
+      ]}
+    >
       <View style={[styles.iconBadge, { backgroundColor: mood.color }]}>
         <Text style={styles.iconText}>💡</Text>
       </View>
       <View style={styles.textBlock}>
         <Text style={styles.label}>Smart Suggestion</Text>
         <Text style={styles.suggestion}>{suggestion}</Text>
+        <Text style={styles.hint}>Tap for another</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  pressed: {
+    opacity: 0.75,
+  },
+  hint: {
+    fontSize: 11,
+    color: '#777',
+    fontFamily: 'Inter_400Regular',
+    marginTop: 4,
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

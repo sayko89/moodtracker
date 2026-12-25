@@ -1,17 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import type { HistoryEntry, MoodCounts } from '@/types';
 import { computeAnalytics } from '@/utils/analytics';
-
-interface HistoryEntry {
-  id: string;
-  moodId: string;
-  timestamp: string;
-  pointsGained: number;
-}
 
 interface InsightCardProps {
   history: HistoryEntry[];
-  moodCounts: Record<string, number>;
+  moodCounts: MoodCounts;
 }
 
 interface InsightTileProps {
@@ -50,7 +44,7 @@ export default function InsightCard({ history, moodCounts }: InsightCardProps) {
       <View style={styles.grid}>
         <InsightTile icon="📈" value={analytics.totalCheckIns} label="Total Check-ins" color="#7C6FF7" />
         <InsightTile icon="🧩" value={analytics.uniqueMoodsUsed} label="Moods Used" color="#5DCFAA" />
-        <InsightTile icon="🔥" value={analytics.focusedCount} label="Focus Sessions" color="#F9A03F" />
+        <InsightTile icon="🔥" value={analytics.focusedCount} label="Focused Check-ins" color="#F9A03F" />
         <InsightTile icon="🎯" value={`${analytics.focusPercentage}%`} label="Focus Rate" color="#F47C7C" />
       </View>
       {analytics.mostFrequentMood && (
