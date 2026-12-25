@@ -6,13 +6,14 @@
 
 DevMood, yazılımcılar için günlük ruh hâli takip uygulamasıdır. Her gün bir ruh hâli seçersin; uygulama puan, seri ve rozet verir, zamanla hangi modda daha çok kaldığını gösterir.
 
-[![Demo videosu](https://img.shields.io/badge/demo-YouTube-c4302b?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/D7HrC-SO0Ak)
+[![Demo videosu](https://img.shields.io/badge/demo-videoyu%20izle-7C6FF7?style=for-the-badge)](docs/demo.mp4)
 
 [![CI](https://github.com/sayko89/moodtracker/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/moodtracker/actions/workflows/ci.yml)
 [![Testler](https://img.shields.io/badge/testler-14%20ge%C3%A7iyor-1d7a4f)](tests/)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2054-0b1b24)](https://expo.dev)
 [![React Native](https://img.shields.io/badge/React%20Native-0.81-1764d8)](https://reactnative.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-1764d8)](tsconfig.json)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-6b8591)](LICENSE)
 
 [Kurulum](#kurulum) · [Nasıl çalışır?](#nasıl-çalışır) · [APK oluşturma](#apk-oluşturma) · [Testler](#testler) · [Sınırlar](#sınırlar)
 
@@ -20,7 +21,7 @@ DevMood, yazılımcılar için günlük ruh hâli takip uygulamasıdır. Her gü
 
 ![DevMood ekranları: günün ruh hâli ve öneri, açılan rozet penceresi, son 7 günü gösteren geçmiş ekranı](docs/images/ekranlar.png)
 
-<div align="center"><sub>Ekran görüntüleri web sürümünden, örnek veriyle alındı. Uygulamanın arayüzü İngilizce.</sub></div>
+<div align="center"><sub>Ekran görüntüleri ve demo videosu web sürümünden, örnek veriyle alındı. Uygulamanın arayüzü İngilizce.</sub></div>
 
 ## Ne yapıyor?
 
@@ -132,8 +133,12 @@ context/      Uygulama durumu, yükleme ve kaydetme
 data/         Ruh hâlleri ve günün sözleri
 utils/        Kayıt, puan, analiz, tarih ve depolama yardımcıları
 tests/        Birim testleri
-docs/images/  Ekran görüntüleri
+docs/         Demo videosu ve ekran görüntüleri
 ```
+
+## Lisans
+
+Kod [MIT](LICENSE) lisanslıdır.
 
 ---
 

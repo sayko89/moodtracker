@@ -130,7 +130,7 @@ export default function HomeScreen() {
             <StatCard label="Points" value={totalPoints} icon="⚡" color={accentColor} />
             <StatCard
               label="Level"
-              value={levelInfo.label.replace(' Dev', '')}
+              value={levelInfo.label.replace(/(-Level)? Dev$/, '')}
               icon="🏅"
               color="#F9A03F"
             />
